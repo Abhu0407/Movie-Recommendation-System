@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">Movie Recommendations</h1>
+        <p class="lead">Here are some popular movies to get you started:</p>
+    </div>
+</div>
+
+<div class="row">
+    {% for i in range(recommendations|length) %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <img src="{{ posters[i] }}" class="card-img-top" alt="{{ recommendations[i] }}">
+            <div class="card-body">
+                <h5 class="card-title">{{ recommendations[i] }}</h5>
+                <div class="btn-group">
+                    <button class="btn btn-primary like-btn {% if recommendations[i] in liked_movies %}disabled{% endif %}" 
+                            data-movie="{{ recommendations[i] }}">
+                        {% if recommendations[i] in liked_movies %}Liked{% else %}Like{% endif %}
+                    </button>
+                    <button class="btn btn-success watch-later-btn {% if recommendations[i] in watch_later_movies %}disabled{% endif %}" 
+                            data-movie="{{ recommendations[i] }}">
+                        {% if recommendations[i] in watch_later_movies %}Added{% else %}Watch Later{% endif %}
+                    </button>
+                    <button class="btn btn-info watch-now-btn" data-movie="{{ recommendations[i] }}">Watch Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    $('.like-btn').click(function() {
+        const button = $(this);
+        const movie = button.data('movie');
+        
+        if (button.hasClass('disabled')) {
+            return;
+        }
+        
+        $.ajax({
+            url: '/like_movie',
+            method: 'POST',
+            data: { movie: movie },
+            success: function(response) {
+                if (response.success) {
+                    button.text('Liked').addClass('disabled');
+                    alert('Movie liked successfully!');
+                } else {
+                    alert(response.message || 'Failed to like movie');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error liking movie:', error);
+                alert('An error occurred while liking the movie');
+            }
+        });
+    });
+
+    $('.watch-later-btn').click(function() {
+        const button = $(this);
+        const movie = button.data('movie');
+        
+        if (button.hasClass('disabled')) {
+            return;
+        }
+        
+        $.ajax({
+            url: '/watch_later',
+            method: 'POST',
+            data: { movie: movie },
+            success: function(response) {
+                if (response.success) {
+                    button.text('Added').addClass('disabled');
+                    alert('Movie added to watch later!');
+                } else {
+                    alert(response.message || 'Failed to add movie to watch later');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error adding movie to watch later:', error);
+                alert('An error occurred while adding the movie to watch later');
+            }
+        });
+    });
+
+    $('.watch-now-btn').click(function() {
+        const button = $(this);
+        const movie = button.data('movie');
+        
+        $.ajax({
+            url: '/get_streaming_link',
+            method: 'POST',
+            data: { movie: movie },
+            success: function(response) {
+                if (response.success) {
+                    window.open(response.streaming_link, '_blank');
+                } else {
+                    alert(response.message || 'Could not find streaming link');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error getting streaming link:', error);
+                alert('An error occurred while getting the streaming link');
+            }
+        });
+    });
+});
+</script>
+
+<style>
+.btn-group {
+    width: 100%;
+    display: flex;
+    gap: 5px;
+}
+.btn-group .btn {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.card-img-top {
+    height: 300px;
+    object-fit: cover;
+}
+.btn.disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+</style>
+{% endblock %}

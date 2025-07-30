@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">Your Movie Collections</h1>
+    </div>
+</div>
+
+<!-- Searched Movies Section -->
+<div class="row mb-5">
+    <div class="col-12">
+        <h2 class="mb-3">Recent Searches</h2>
+        {% if searched_movies %}
+        <div class="row">
+            {% for i in range(searched_movies|length) %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <img src="{{ searched_posters[i] }}" class="card-img-top" alt="{{ searched_movies[i] }}">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ searched_movies[i] }}</h5>
+                        <div class="btn-group">
+                            <button class="btn btn-info watch-now-btn" data-movie="{{ searched_movies[i] }}">Watch Now</button>
+                            <button class="btn btn-danger delete-searched-btn" data-movie="{{ searched_movies[i] }}">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            Your recent searches will appear here. Try searching for some movies!
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Liked Movies Section -->
+<div class="row mb-5">
+    <div class="col-12">
+        <h2 class="mb-3">Liked Movies</h2>
+        {% if liked_movies %}
+        <div class="row">
+            {% for i in range(liked_movies|length) %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <img src="{{ liked_posters[i] }}" class="card-img-top" alt="{{ liked_movies[i] }}">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ liked_movies[i] }}</h5>
+                        <div class="btn-group">
+                            <button class="btn btn-info watch-now-btn" data-movie="{{ liked_movies[i] }}">Watch Now</button>
+                            <button class="btn btn-danger delete-liked-btn" data-movie="{{ liked_movies[i] }}">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            You haven't liked any movies yet. Like some movies to see them here!
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Watch Later Section -->
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-3">Watch Later</h2>
+        {% if watch_later_movies %}
+        <div class="row">
+            {% for i in range(watch_later_movies|length) %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <img src="{{ watch_later_posters[i] }}" class="card-img-top" alt="{{ watch_later_movies[i] }}">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ watch_later_movies[i] }}</h5>
+                        <div class="btn-group">
+                            <button class="btn btn-info watch-now-btn" data-movie="{{ watch_later_movies[i] }}">Watch Now</button>
+                            <button class="btn btn-danger delete-watch-later-btn" data-movie="{{ watch_later_movies[i] }}">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            Your watch later list is empty. Add some movies to watch later!
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Watch Now button functionality
+    $('.watch-now-btn').click(function() {
+        const button = $(this);
+        const movie = button.data('movie');
+        
+        $.ajax({
+            url: '/get_streaming_link',
+            method: 'POST',
+            data: { movie: movie },
+            success: function(response) {
+                if (response.success) {
+                    window.open(response.streaming_link, '_blank');
+                } else {
+                    alert(response.message || 'Could not find streaming link');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error getting streaming link:', error);
+                alert('An error occurred while getting the streaming link');
+            }
+        });
+    });
+
+    // Delete liked movie
+    $('.delete-liked-btn').click(function() {
+        const button = $(this);
+        const movie = button.data('movie');
+        const card = button.closest('.col-md-4');
+        
+        $.ajax({
+            url: '/delete_liked_movie',
+            method: 'POST',
+            data: { movie: movie },
+            success: function(response) {
+                if (response.success) {
+                    card.fadeOut(300, function() {
+                        $(this).remove();
+                        if ($('.delete-liked-btn').length === 0) {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    alert(response.message || 'Failed to delete movie');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error deleting movie:', error);
+                alert('An error occurred while deleting the movie');
+            }
+        });
+    });
+
+    // Delete watch later movie
+    $('.delete-watch-later-btn').click(function() {
+        const button = $(this);
+        const movie = button.data('movie');
+        const card = button.closest('.col-md-4');
+        
+        $.ajax({
+            url: '/delete_watch_later_movie',
+            method: 'POST',
+            data: { movie: movie },
+            success: function(response) {
+                if (response.success) {
+                    card.fadeOut(300, function() {
+                        $(this).remove();
+                        if ($('.delete-watch-later-btn').length === 0) {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    alert(response.message || 'Failed to delete movie');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error deleting movie:', error);
+                alert('An error occurred while deleting the movie');
+            }
+        });
+    });
+
+    // Delete searched movie
+    $('.delete-searched-btn').click(function() {
+        const button = $(this);
+        const movie = button.data('movie');
+        const card = button.closest('.col-md-4');
+        
+        $.ajax({
+            url: '/delete_searched_movie',
+            method: 'POST',
+            data: { movie: movie },
+            success: function(response) {
+                if (response.success) {
+                    card.fadeOut(300, function() {
+                        $(this).remove();
+                        if ($('.delete-searched-btn').length === 0) {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    alert(response.message || 'Failed to delete movie');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error deleting movie:', error);
+                alert('An error occurred while deleting the movie');
+            }
+        });
+    });
+});
+</script>
+
+<style>
+.card-img-top {
+    height: 300px;
+    object-fit: cover;
+}
+.btn-group {
+    width: 100%;
+    display: flex;
+    gap: 5px;
+}
+.btn-group .btn {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+</style>
+{% endblock %} 
